@@ -1,0 +1,66 @@
+extends Node3D
+
+const CH := [
+	"res://scripts/ch1_escape.gd",
+	"res://scripts/ch2_desert.gd",
+	"res://scripts/ch3_underworld.gd",
+	"res://scripts/ch4_boss.gd",
+	"res://scripts/ch5_robe.gd",
+	"res://scripts/ch6_epilogue.gd",
+]
+
+var cur: Node = null
+var sim_time := 0.0
+
+func _ready() -> void:
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 700.0
+	cam.near = 0.1
+	add_child(cam)
+	cam.current = true
+	Game.cam = cam
+	Game.main = self
+	var hud := Hud.new()
+	add_child(hud)
+	Game.hud = hud
+	Sfx.warm()
+	_start.call_deferred()
+
+func _process(delta: float) -> void:
+	if Game.bot:
+		sim_time += delta
+		if sim_time > 2400.0:
+			print("[GAME] FAIL: bot timed out")
+			get_tree().quit(2)
+
+func _start() -> void:
+	var hud: Hud = Game.hud
+	await hud.fade(1.0, 0.0)
+	if not Game.fast:
+		await hud.show_card("FALL OF THE TEN\n\nTap to begin", 600.0, 56)
+	var i := Game.start_chapter
+	while i < CH.size():
+		Game.note("chapter %d start (retry=%s)" % [i + 1, str(Game.retry)])
+		var lvl: Node = load(CH[i]).new()
+		add_child(lvl)
+		cur = lvl
+		var r: String = await lvl.run()
+		Game.note("chapter %d result: %s" % [i + 1, r])
+		if r == "retry":
+			Game.retry = true
+			await hud.fade(1.0, 0.8)
+			await hud.show_card("YOU DIED", 1.6, 64)
+		else:
+			Game.retry = false
+			Game.checkpoint = 0
+			i += 1
+		Game.cine = true
+		Game.vignette = 0.0
+		Game.boss = null
+		lvl.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	Game.note("FINISHED")
+	if Game.bot:
+		get_tree().quit(0)
