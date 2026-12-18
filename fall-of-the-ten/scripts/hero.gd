@@ -23,6 +23,10 @@ var dmg := 20.0
 var aura: Node3D = null
 var robe: Node3D = null
 var interact_t := 0.0
+var block_t := 0.0
+var heavy_pending := 0.0
+var executing := false
+var exec_target = null
 var _cam_init := false
 
 func _ready() -> void:
@@ -132,7 +136,30 @@ func _actions(delta: float) -> void:
 		Game.sfx("swing", -4.0, 1.3)
 	if Game.pressed("rage") and rage_unlocked and rage >= 100.0 and rage_t <= 0.0:
 		_activate_rage()
-	if Game.pressed("attack") and attack_cd <= 0.0 and dodge_t <= 0.0:
+	var want_block: bool = Game.held.get("block", false) or Input.is_key_pressed(KEY_B)
+	if want_block and not blocking:
+		block_t = 0.0
+	blocking = want_block and attack_t <= 0.0 and dodge_t <= 0.0 and heavy_pending <= 0.0
+	if blocking:
+		block_t += delta
+	if Game.pressed("heavy") and attack_cd <= 0.0 and dodge_t <= 0.0 and not blocking:
+		attack_t = 0.6
+		attack_len = 0.6
+		attack_cd = 0.85
+		heavy_pending = 0.38
+		var nh = _nearest_enemy(4.0)
+		if nh != null:
+			var dh: Vector3 = nh.global_position - global_position
+			dh.y = 0.0
+			face_instant(dh)
+		kb += facing() * 2.0
+		Game.sfx("swing", 0.0, 0.6)
+	if heavy_pending > 0.0:
+		heavy_pending -= delta
+		if heavy_pending <= 0.0:
+			_hit(true)
+	_exec_check()
+	if Game.pressed("attack") and attack_cd <= 0.0 and dodge_t <= 0.0 and not blocking:
 		var near = _nearest_enemy(4.0)
 		if near != null:
 			var d: Vector3 = near.global_position - global_position
@@ -161,11 +188,13 @@ func _nearest_enemy(maxd: float):
 			best = e
 	return best
 
-func _hit() -> void:
+func _hit(heavy := false) -> void:
 	var f := facing()
 	var mult := 1.0
 	if combo == 0:
 		mult = 1.6
+	if heavy:
+		mult = 2.6
 	if rage_t > 0.0:
 		mult *= 2.0
 	if Game.bot:
@@ -177,8 +206,10 @@ func _hit() -> void:
 		var d: Vector3 = e.global_position - global_position
 		d.y = 0.0
 		var dist: float = d.length() - e.radius
-		if dist < 2.4 and (d.normalized().dot(f) > 0.1 or dist < 0.9):
+		if dist < (3.0 if heavy else 2.4) and (d.normalized().dot(f) > 0.1 or dist < 0.9):
 			e.take_damage(dmg * mult, global_position)
+			if heavy and e.has_method("stagger") and not e.mini:
+				e.stagger(1.4)
 			any = true
 			if rage_unlocked and rage_t <= 0.0:
 				rage = minf(100.0, rage + 8.0)
@@ -242,13 +273,28 @@ func snap_camera_back() -> void:
 	_cam_init = false
 	Game.cine = false
 
-func take_damage(amount: float, _from := Vector3.ZERO, force := false) -> void:
+func take_damage(amount: float, _from := Vector3.ZERO, force := false, src = null) -> void:
 	if dead:
 		return
 	if Game.godmode and not force:
 		return
 	if inv_t > 0.0 and not force:
 		return
+	if blocking and not force:
+		var fwd := _from - global_position
+		fwd.y = 0.0
+		if fwd.length() < 0.1 or fwd.normalized().dot(facing()) > -0.2:
+			if block_t < 0.28 and src != null and is_instance_valid(src) and src.has_method("stagger"):
+				Game.sfx("crack", 0.0, 1.5)
+				Game.hud.flash(Color(1.0, 0.9, 0.5), 0.25)
+				Game.shake = 0.5
+				src.stagger(2.2)
+				rage = minf(100.0, rage + 15.0)
+				inv_t = 0.3
+				return
+			Game.sfx("hit", -4.0, 0.6)
+			amount *= 0.25
+			kb += (global_position - _from).normalized() * 3.0
 	hp -= amount * (0.6 if rage_t > 0.0 else 1.0)
 	hurt_t = 0.25
 	inv_t = 0.25
@@ -293,6 +339,8 @@ func _bot(delta: float) -> Vector3:
 	if engaged:
 		if best < 2.0:
 			Game.just["attack"] = true
+			if exec_target != null:
+				Game.just["interact"] = true
 		if rage >= 100.0 and rage_unlocked:
 			Game.just["rage"] = true
 		return to.normalized() if best > 1.6 else Vector3.ZERO
@@ -301,3 +349,66 @@ func _bot(delta: float) -> Vector3:
 		Game.just["interact"] = true
 		interact_t = 0.25
 	return to.normalized() if to.length() > 1.4 else Vector3.ZERO
+
+func _find_exec():
+	var best = null
+	var bd := 2.6
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e.dead or not e.visible or not e.has_method("stagger"):
+			continue
+		if e.get("executable") == true:
+			var d: float = global_position.distance_to(e.global_position) - e.radius
+			if d < bd:
+				bd = d
+				best = e
+	return best
+
+func _exec_check() -> void:
+	if executing:
+		return
+	exec_target = _find_exec()
+	var hud: Hud = Game.hud
+	if exec_target != null:
+		if hud.prompt == "":
+			hud.prompt = "EXECUTE"
+		if hud.prompt == "EXECUTE" and Game.pressed("interact"):
+			_execute(exec_target)
+	elif hud.prompt == "EXECUTE":
+		hud.prompt = ""
+
+func _execute(e) -> void:
+	executing = true
+	can_control = false
+	Game.hud.prompt = ""
+	var d: Vector3 = e.global_position - global_position
+	d.y = 0.0
+	var stand: Vector3 = e.global_position - d.normalized() * (e.radius + 0.7)
+	global_position = Vector3(stand.x, global_position.y, stand.z)
+	face_instant(d)
+	inv_t = 3.0
+	e.executable = false
+	var side := d.normalized().cross(Vector3.UP)
+	var look: Vector3 = e.global_position + Vector3(0, 1.2, 0)
+	Game.shot(global_position + side * 3.4 + Vector3(0, 1.4, 0) - d.normalized() * 1.0, look, 0.0)
+	if not Game.fast:
+		Engine.time_scale = 0.35
+	attack_t = 0.8
+	attack_len = 0.8
+	Game.sfx("swing", 0.0, 0.5)
+	await get_tree().create_timer(0.35, true, false, true).timeout
+	Game.sfx("crack", 0.0, 0.8)
+	Game.sfx("hit")
+	Game.hud.flash(Color(0.7, 0.0, 0.0), 0.35)
+	Build.fx(get_parent(), Color(0.9, 0.05, 0.05), 26, 0.9, 5.0, 0.12, Vector3(0, -9, 0), look, 180.0, true)
+	Game.shake = 0.9
+	if is_instance_valid(e):
+		e.executed = true
+		e.hp = 0.0
+		e._die()
+	await get_tree().create_timer(0.5, true, false, true).timeout
+	Engine.time_scale = 1.0
+	rage = minf(100.0, rage + 20.0)
+	Game.cine = false
+	snap_camera_back()
+	can_control = true
+	executing = false

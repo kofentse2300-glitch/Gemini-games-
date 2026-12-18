@@ -546,3 +546,144 @@ static func boat() -> Node3D:
 	var l := light(b, Color(0.4, 1.0, 0.85), 3.5, 18.0, Vector3(0.5, 3.0, 3.3))
 	l.shadow_enabled = false
 	return b
+
+# ---------------- new models ----------------
+static func hound() -> Node3D:
+	var rig := Node3D.new()
+	var skin := M(Color(0.13, 0.07, 0.08), 0.7)
+	var bone := M(Color(0.85, 0.82, 0.72), 0.5)
+	var eye := glow(Color(1.0, 0.5, 0.1), 4.0)
+	var body := Node3D.new()
+	body.position = Vector3(0, 0.72, 0)
+	rig.add_child(body)
+	cap(body, 0.28, 1.3, skin, Vector3.ZERO, Vector3(PI / 2.0, 0, 0))
+	for k in 5:
+		box(body, Vector3(0.36, 0.03, 0.05), bone, Vector3(0, 0.27, -0.45 + k * 0.22))
+	var head := Node3D.new()
+	head.position = Vector3(0, 0.22, 0.82)
+	body.add_child(head)
+	sph(head, 0.22, skin, Vector3.ZERO, Vector3(1.0, 0.9, 1.15))
+	box(head, Vector3(0.2, 0.14, 0.3), bone, Vector3(0, -0.08, 0.25))
+	for sd in [-1, 1]:
+		sph(head, 0.035, eye, Vector3(sd * 0.1, 0.06, 0.18), Vector3(1.3, 0.8, 0.6))
+		cone(head, 0.05, 0.22, bone, Vector3(sd * 0.13, 0.25, -0.05), Vector3(0, 0, -sd * 0.4))
+	for k in 5:
+		cone(head, 0.015, 0.06, M(Color(0.95, 0.95, 0.9), 0.5), Vector3(-0.07 + k * 0.035, -0.17, 0.38), Vector3(PI, 0, 0))
+	var tail := cone(body, 0.06, 0.5, skin, Vector3(0, 0.15, -0.9), Vector3(-1.2, 0, 0))
+	var legs := {}
+	for kx in [-1, 1]:
+		for kz in [-1, 1]:
+			var leg := Node3D.new()
+			leg.position = Vector3(kx * 0.2, 0.0, kz * 0.45)
+			body.add_child(leg)
+			cap(leg, 0.07, 0.75, skin, Vector3(0, -0.3, 0))
+			box(leg, Vector3(0.12, 0.06, 0.2), bone, Vector3(0, -0.66, 0.05))
+			legs["%d_%d" % [kx, kz]] = leg
+	rig.set_meta("parts", {"torso": body, "head": head, "leg_l": legs["-1_1"], "leg_r": legs["1_1"], "arm_l": legs["-1_-1"], "arm_r": legs["1_-1"]})
+	var l := light(rig, Color(1.0, 0.5, 0.1), 0.8, 4.0, Vector3(0, 1.0, 0.6))
+	l.shadow_enabled = false
+	return rig
+
+static func archer() -> Node3D:
+	var rig := humanoid({"skin": Color(0.82, 0.8, 0.7), "cloth": Color(0.1, 0.08, 0.12), "shoulder": 0.2, "limb": 0.035, "torso": 0.45, "legs": 0.85, "head": 0.115, "face": false})
+	var p: Dictionary = rig.get_meta("parts")
+	var bone := M(Color(0.85, 0.82, 0.72), 0.5)
+	var head: Node3D = p.head
+	for sd in [-1, 1]:
+		sph(head, 0.03, glow(Color(0.5, 1.0, 0.4), 4.0), Vector3(sd * 0.05, 0.03, 0.1), Vector3(1.3, 1, 0.6))
+	cyl(head, 0.04, 0.17, 0.3, M(Color(0.08, 0.06, 0.1), 0.9), Vector3(0, 0.05, -0.04), Vector3(-0.15, 0, 0), 12)
+	var hl: Node3D = p.hand_l
+	cap(hl, 0.02, 1.1, M(Color(0.3, 0.2, 0.12), 0.8), Vector3(0, 0.1, 0.3), Vector3(0.0, 0.0, 0.0))
+	box(hl, Vector3(0.008, 1.05, 0.008), bone, Vector3(0, 0.1, 0.18))
+	var l := light(rig, Color(0.5, 1.0, 0.4), 0.8, 4.0, Vector3(0, 1.4, 0.4))
+	l.shadow_enabled = false
+	return rig
+
+static func bone_king() -> Node3D:
+	var rig := humanoid({"skin": Color(0.82, 0.79, 0.7), "cloth": Color(0.12, 0.1, 0.14), "bare": true, "shoulder": 0.34, "limb": 0.09, "torso": 0.7, "legs": 0.8, "head": 0.16, "face": false})
+	var p: Dictionary = rig.get_meta("parts")
+	var bone := M(Color(0.86, 0.83, 0.74), 0.5)
+	var gold := M(Color(0.75, 0.6, 0.2), 0.35, 0.9)
+	var green := glow(Color(0.4, 1.0, 0.45), 4.0)
+	var head: Node3D = p.head
+	for sd in [-1, 1]:
+		sph(head, 0.045, green, Vector3(sd * 0.07, 0.03, 0.15), Vector3(1.3, 1, 0.6))
+	tor(head, 0.15, 0.2, gold, Vector3(0, 0.15, 0))
+	for k in 6:
+		var a := TAU * k / 6.0
+		cone(head, 0.03, 0.18, gold, Vector3(sin(a) * 0.17, 0.26, cos(a) * 0.17))
+	for k in 5:
+		box(p.torso, Vector3(0.6 - k * 0.04, 0.03, 0.05), bone, Vector3(0, 0.2 + k * 0.1, 0.2))
+	cloak_back(p.torso)
+	var hr: Node3D = p.hand_r
+	box(hr, Vector3(0.14, 2.0, 0.03), M(Color(0.7, 0.74, 0.8), 0.3, 1.0), Vector3(0, 1.1, 0.1))
+	box(hr, Vector3(0.5, 0.08, 0.08), gold, Vector3(0, 0.1, 0.1))
+	box(hr, Vector3(0.05, 1.9, 0.04), glow(Color(0.4, 1.0, 0.45), 2.0), Vector3(0, 1.1, 0.1))
+	var l := light(rig, Color(0.4, 1.0, 0.45), 2.0, 8.0, Vector3(0, 1.4, 0.6))
+	l.shadow_enabled = false
+	rig.scale = Vector3.ONE * 1.5
+	return rig
+
+static func cloak_back(torso: Node3D) -> void:
+	box(torso, Vector3(0.8, 1.2, 0.03), M(Color(0.35, 0.05, 0.08), 0.9), Vector3(0, 0.1, -0.2), Vector3(0.12, 0, 0))
+
+static func captain() -> Node3D:
+	var rig := guard()
+	var p: Dictionary = rig.get_meta("parts")
+	var gold := glow(Color(1.0, 0.75, 0.2), 1.5)
+	for sd in [-1, 1]:
+		cone(p.head, 0.04, 0.35, gold, Vector3(sd * 0.15, 0.2, 0), Vector3(0, 0, -sd * 0.6))
+	cloak_back(p.torso)
+	rig.scale = Vector3.ONE * 1.4
+	return rig
+
+static func famine_god() -> Node3D:
+	var rig := humanoid({"skin": Color(0.55, 0.58, 0.45), "cloth": Color(0.35, 0.28, 0.15), "pants": Color(0.3, 0.24, 0.12), "bare": true, "shoulder": 0.26, "limb": 0.05, "torso": 0.62, "legs": 0.95, "head": 0.14, "face": false})
+	var p: Dictionary = rig.get_meta("parts")
+	p.leg_l.visible = false
+	p.leg_r.visible = false
+	var burlap := M(Color(0.38, 0.3, 0.16), 0.95)
+	var wheat := glow(Color(1.0, 0.8, 0.25), 1.6)
+	var bone := M(Color(0.8, 0.78, 0.65), 0.6)
+	cyl(rig, 0.28, 0.7, 1.3, burlap, Vector3(0, 0.75, 0), Vector3.ZERO, 20)
+	for i in 12:
+		var a := TAU * i / 12.0
+		box(rig, Vector3(0.2, 0.4, 0.03), burlap, Vector3(sin(a) * 0.68, 0.08, cos(a) * 0.68), Vector3(0, a, 0))
+	for k in 6:
+		box(p.torso, Vector3(0.5 - k * 0.03, 0.03, 0.05), bone, Vector3(0, 0.12 + k * 0.08, 0.17))
+	var head: Node3D = p.head
+	sph(head, 0.15, M(Color(0.6, 0.62, 0.5), 0.6), Vector3(0, 0.0, 0), Vector3(0.9, 1.25, 1.0))
+	for sd in [-1, 1]:
+		sph(head, 0.05, M(Color(0.02, 0.02, 0.0), 0.3), Vector3(sd * 0.06, 0.04, 0.12), Vector3(1.0, 1.3, 0.6))
+		sph(head, 0.02, glow(Color(1.0, 0.9, 0.2), 4.0), Vector3(sd * 0.06, 0.04, 0.14))
+	box(head, Vector3(0.1, 0.02, 0.03), M(Color(0.05, 0.0, 0.0), 0.5), Vector3(0, -0.1, 0.13))
+	for k in 18:
+		var a2 := TAU * k / 18.0
+		box(head, Vector3(0.015, 0.4, 0.015), wheat, Vector3(sin(a2) * 0.2, 0.34, cos(a2) * 0.2), Vector3(cos(a2) * 0.35, 0, -sin(a2) * 0.35))
+	var hr: Node3D = p.hand_r
+	var staff := Node3D.new()
+	hr.add_child(staff)
+	p["scythe"] = staff
+	cyl(staff, 0.03, 0.03, 3.0, M(Color(0.3, 0.2, 0.1), 0.8), Vector3(0, 0.6, 0))
+	var blade := M(Color(0.8, 0.7, 0.3), 0.25, 1.0)
+	box(staff, Vector3(1.0, 0.08, 0.02), blade, Vector3(0.45, 2.05, 0), Vector3(0, 0, -0.15))
+	box(staff, Vector3(0.5, 0.07, 0.02), blade, Vector3(1.05, 1.88, 0), Vector3(0, 0, -0.7))
+	var l := light(rig, Color(1.0, 0.85, 0.2), 3.0, 14.0, Vector3(0, 1.8, 1.0))
+	l.shadow_enabled = false
+	fx(rig, Color(1.0, 0.85, 0.2), 40, 2.4, 1.2, 0.07, Vector3(0, 0.3, 0), Vector3(0, 1.4, 0))
+	return rig
+
+static func brazier() -> Node3D:
+	var n := Node3D.new()
+	var iron := M(Color(0.12, 0.11, 0.13), 0.4, 0.9)
+	cyl(n, 0.1, 0.18, 1.2, iron, Vector3(0, 0.6, 0))
+	cyl(n, 0.6, 0.3, 0.45, iron, Vector3(0, 1.35, 0))
+	var fl := Node3D.new()
+	fl.visible = false
+	n.add_child(fl)
+	sph(fl, 0.35, glow(Color(0.5, 1.0, 0.85), 4.0), Vector3(0, 1.8, 0), Vector3(0.9, 1.5, 0.9))
+	var l := light(fl, Color(0.5, 1.0, 0.85), 3.0, 14.0, Vector3(0, 2.2, 0))
+	l.shadow_enabled = false
+	fx(fl, Color(0.5, 1.0, 0.85), 12, 1.0, 0.6, 0.08, Vector3(0, 1.5, 0), Vector3(0, 1.8, 0), 30.0)
+	n.set_meta("flame", fl)
+	return n

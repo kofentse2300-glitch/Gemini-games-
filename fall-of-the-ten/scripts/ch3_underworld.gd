@@ -2,8 +2,6 @@ extends LevelBase
 ## Chapter 3: The Underworld. Wake, fight demons, two minibosses, pay the ferryman, cross the Styx.
 
 var rock_m: StandardMaterial3D
-var boat: Node3D
-var ferry: Node3D
 var gate_wall: Node3D = null
 var souls: Array = []
 
@@ -110,6 +108,8 @@ func run() -> String:
 		for i in 3:
 			spawn_enemy("imp", Vector3(-8 + i * 8, 0, 168))
 		spawn_enemy("imp", Vector3(0, 0, 176))
+		spawn_enemy("hound", Vector3(-6, 0, 182))
+		spawn_enemy("hound", Vector3(6, 0, 182))
 		await wait_clear()
 		if result == "retry":
 			return "retry"
@@ -121,6 +121,8 @@ func run() -> String:
 		spawn_enemy("reaper", Vector3(0, 0, 220))
 		spawn_enemy("imp", Vector3(-6, 0, 214))
 		spawn_enemy("imp", Vector3(6, 0, 214))
+		spawn_enemy("archer", Vector3(-10, 0, 236))
+		spawn_enemy("archer", Vector3(10, 0, 236))
 		await wait_clear()
 		Game.boss = null
 		if result == "retry":
@@ -135,7 +137,8 @@ func run() -> String:
 	control(false)
 	Game.objective_pos = Vector3.INF
 	hud.set_objective("")
-	await _ferry_scene()
+	await hud.say("Seraphine", "Kael... the Pit of Echoes lies below. Nothing leaves it unburnt.", 3.0)
+	await hud.fade(1.0, 1.2)
 	return "next"
 
 func _until_z(z: float) -> void:
@@ -183,60 +186,3 @@ func _miniboss_intro(who: String, line: String) -> void:
 	await Game.wait(0.2)
 	Game.cine = false
 	hero.snap_camera_back()
-
-func _ferry_scene() -> void:
-	var hud: Hud = Game.hud
-	ferry = Build.ferryman()
-	ferry.position = Vector3(5.5, 0, 266)
-	ferry.rotation.y = -1.2
-	add_child(ferry)
-	boat = Build.boat()
-	boat.position = Vector3(0, -0.2, 290)
-	boat.rotation.y = PI
-	add_child(boat)
-	var hp := hero.global_position
-	await hero.walk_to(Vector3(0, 0, 262), 3.0)
-	Game.shot(Vector3(-4.5, 1.6, 258), Vector3(3.0, 1.6, 265), 0.0)
-	await hud.say("Ferryman", "The living do not cross the Styx. The dead pay with what they carry. And you... carry nothing.")
-	Game.shot(Vector3(2.0, 1.5, 259), Vector3(0, 1.3, 263), 0.0)
-	await hud.say("Kael", "I carry a hand.")
-	await hud.say("Ferryman", "Then give me a finger. Freely taken, freely given.")
-	await hud.say("Kael", "...Fine.", 1.5)
-	Game.shot(Vector3(-1.0, 1.4, 260.6), Vector3(0.4, 1.1, 262.8), 0.0)
-	await hud.mash("PULL OUT YOUR FINGER!")
-	hud.flash(Color(0.8, 0.0, 0.0), 0.6)
-	Game.shake = 1.0
-	Game.sfx("crack")
-	Game.sfx("hit", 0.0, 0.7)
-	await Game.wait(0.8)
-	await hud.say("Kael", "Nngh—! ...Take it.", 2.0)
-	await hud.say("Ferryman", "Board.", 1.4)
-	# board the boat
-	boat.position = Vector3(0, -0.2, 268)
-	Game.shot(Vector3(-6, 3.0, 255), Vector3(0, 1, 268), 0.0)
-	await hero.walk_to(Vector3(0, 0.5, 266.5), 3.0)
-	hero.reparent(boat)
-	hero.position = Vector3(0, 0.9, -0.4)
-	hero.velocity = Vector3.ZERO
-	hero.set_physics_process(false)
-	hero.rig.rotation.y = 0.0
-	ferry.reparent(boat)
-	ferry.position = Vector3(0.0, 0.7, 2.2)
-	ferry.rotation.y = 0.0
-	var sail := create_tween()
-	sail.tween_property(boat, "position:z", 430.0, 24.0)
-	sail.parallel().tween_method(func(v: float) -> void: Game.cam_pos = Vector3(sin(v) * 9.0, 4.0, boat.position.z - cos(v) * 9.0 + 4.0), 0.2, 1.9, 24.0)
-	Game.cut(Vector3(-5, 3.0, 262), Vector3(0, 1.5, 268))
-	Game.sfx("magic", -4.0)
-	var tl := get_tree().create_timer(0.01 if Game.fast else 7.0)
-	var look := create_tween().set_loops()
-	look.tween_method(func(_v: float) -> void: Game.cam_look = boat.position + Vector3(0, 1.5, 1.0), 0.0, 1.0, 0.05)
-	await tl.timeout
-	await hud.say("Kael", "How many souls have you carried across?", 2.6)
-	await hud.say("Ferryman", "All of them. None have ever returned.", 3.0)
-	await hud.say("Kael", "Then I'll be the first.", 2.2)
-	await Game.wait(7.0)
-	await hud.show_card("The throne of Mortuun rises from the dark...", 3.0, 34)
-	await sail.finished
-	look.kill()
-	await hud.fade(1.0, 1.6)

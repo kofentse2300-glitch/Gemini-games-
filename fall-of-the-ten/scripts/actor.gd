@@ -22,6 +22,7 @@ var auto_target := Vector3.ZERO
 var auto_speed := 3.0
 var base_scale := Vector3.ONE
 var float_h := 0.0
+var blocking := false
 
 func setup_rig(r: Node3D, rad := 0.4, h := 1.7) -> void:
 	rig = r
@@ -107,6 +108,10 @@ func animate(delta: float) -> void:
 		if ar: ar.rotation = Vector3(-2.4 * s, 0.0, -0.2)
 		if al: al.rotation = Vector3(0.6 * s, 0.0, 0.2)
 		if tr: tr.rotation = Vector3(0.12 * s, 0.7 * (s - 0.4), 0.0)
+	if blocking:
+		if al: al.rotation = Vector3(-1.5, 0.0, 0.5)
+		if ar: ar.rotation = Vector3(-1.5, 0.0, -0.5)
+		if tr: tr.rotation.x = 0.12
 	if hurt_t > 0.0:
 		if tr: tr.rotation.x = -0.4 * (hurt_t / 0.25)
 		rig.scale = base_scale * (1.0 + 0.06 * (hurt_t / 0.25))

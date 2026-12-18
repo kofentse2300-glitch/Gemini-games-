@@ -139,7 +139,7 @@ func _speaker_color(n: String) -> Color:
 		"Kael": return Color(0.55, 0.85, 1.0)
 		"Mortuun": return Color(0.8, 0.45, 1.0)
 		"Ferryman": return Color(0.5, 1.0, 0.85)
-		"Gorrak", "Veyra": return Color(1.0, 0.5, 0.35)
+		"Gorrak", "Veyra", "Ossuar", "Brannoch": return Color(1.0, 0.5, 0.35)
 	return Color(0.9, 0.9, 0.9)
 
 func _process(_delta: float) -> void:
@@ -232,7 +232,7 @@ func mash(text: String) -> void:
 # ---------- input ----------
 func _btn_visible(n: String) -> bool:
 	match n:
-		"attack", "dodge": return show_combat
+		"attack", "dodge", "heavy", "block": return show_combat
 		"rage": return show_combat and Game.player != null and is_instance_valid(Game.player) and Game.player.rage_unlocked
 		"interact": return prompt != ""
 	return false
@@ -280,6 +280,7 @@ func _input(ev: InputEvent) -> void:
 		match ev.keycode:
 			KEY_J: Game.just["attack"] = true
 			KEY_K: Game.just["dodge"] = true
+			KEY_H: Game.just["heavy"] = true
 			KEY_L: Game.just["rage"] = true
 			KEY_E: Game.just["interact"] = true
 		if ev.keycode in [KEY_SPACE, KEY_ENTER, KEY_E, KEY_J]:
@@ -291,10 +292,12 @@ func _input(ev: InputEvent) -> void:
 func _draw_ui() -> void:
 	var s := ctl.size
 	buttons = {
-		"attack": {"p": Vector2(s.x - 150, s.y - 150), "r": 82.0, "t": "ATTACK"},
-		"dodge": {"p": Vector2(s.x - 300, s.y - 90), "r": 52.0, "t": "DODGE"},
-		"rage": {"p": Vector2(s.x - 280, s.y - 235), "r": 52.0, "t": "RAGE"},
-		"interact": {"p": Vector2(s.x - 110, s.y - 315), "r": 56.0, "t": "ACT"},
+		"attack": {"p": Vector2(s.x - 150, s.y - 150), "r": 80.0, "t": "LIGHT"},
+		"heavy": {"p": Vector2(s.x - 305, s.y - 90), "r": 50.0, "t": "HEAVY"},
+		"block": {"p": Vector2(s.x - 305, s.y - 210), "r": 50.0, "t": "BLOCK"},
+		"dodge": {"p": Vector2(s.x - 170, s.y - 295), "r": 48.0, "t": "DODGE"},
+		"rage": {"p": Vector2(s.x - 60, s.y - 290), "r": 44.0, "t": "RAGE"},
+		"interact": {"p": Vector2(s.x - 305, s.y - 330), "r": 54.0, "t": "ACT"},
 	}
 	var font := ThemeDB.fallback_font
 	var pl = Game.player
@@ -344,7 +347,7 @@ func _draw_ui() -> void:
 			continue
 		var bt = buttons[n]
 		var down: bool = Game.held.get(n, false)
-		var col := Color(0.9, 0.2, 0.15) if n == "attack" else (Color(1.0, 0.6, 0.1) if n == "rage" else (Color(1.0, 0.85, 0.3) if n == "interact" else Color(0.3, 0.6, 1.0)))
+		var col := Color(0.9, 0.2, 0.15) if n == "attack" else (Color(1.0, 0.6, 0.1) if n == "rage" else (Color(1.0, 0.85, 0.3) if n == "interact" else (Color(0.6, 0.6, 0.7) if n == "block" else (Color(0.9, 0.5, 0.2) if n == "heavy" else Color(0.3, 0.6, 1.0)))))
 		ctl.draw_circle(bt.p, bt.r, Color(col.r, col.g, col.b, 0.62 if down else 0.38))
 		ctl.draw_arc(bt.p, bt.r, 0, TAU, 40, Color(col.r, col.g, col.b, 0.95), 3.0)
 		ctl.draw_string(font, bt.p + Vector2(-bt.r, 7), bt.t, HORIZONTAL_ALIGNMENT_CENTER, bt.r * 2.0, 18, Color.WHITE)

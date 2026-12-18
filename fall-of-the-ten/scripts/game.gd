@@ -39,6 +39,8 @@ func _ready() -> void:
 				fast = true
 				godmode = true
 				bot_dmg = 3.0
+			"--nogod":
+				godmode = false
 			"--chapter":
 				i += 1
 				start_chapter = int(args[i])

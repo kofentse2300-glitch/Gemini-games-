@@ -290,11 +290,13 @@ static func ribcage(parent: Node, pos: Vector3, s := 1.0) -> void:
 			Build.tor(n, 2.4 - k * 0.15, 2.55 - k * 0.15, b, Vector3(0, 0.4, -3.6 + k * 1.0), Vector3(0, 0, 0))
 			break
 
-static func arena(parent: Node, golden := false) -> Dictionary:
+static func arena(parent: Node, golden := false, tint := Color(0, 0, 0, 0)) -> Dictionary:
 	var bg := Color(0.04, 0.02, 0.07)
 	var key := Color(0.6, 0.35, 1.0)
 	if golden:
 		key = Color(1.0, 0.85, 0.55)
+	if tint.a > 0.0:
+		key = tint
 	environment(parent, {"sky": false, "bg": bg, "ambient": Color(0.35, 0.22, 0.5), "ambient_e": 0.6, "fog": Color(0.12, 0.06, 0.2),
 		"fog_d": 0.012, "glow": 1.4, "sat": 1.15})
 	var stone := Build.tex_mat(Color(0.08, 0.06, 0.1), Color(0.26, 0.2, 0.3), 0.02, 0.7, 5.0, 0.1)
@@ -308,7 +310,7 @@ static func arena(parent: Node, golden := false) -> Dictionary:
 	sb.add_child(cs)
 	Build.cyl(sb, 26.0, 26.0, 2.0, stone, Vector3(0, -1.0, 0), Vector3.ZERO, 48)
 	parent.add_child(sb)
-	var rune := Build.glow(Color(0.7, 0.3, 1.0) if not golden else Color(1.0, 0.8, 0.3), 3.0)
+	var rune := Build.glow(tint if tint.a > 0.0 else (Color(0.7, 0.3, 1.0) if not golden else Color(1.0, 0.8, 0.3)), 3.0)
 	Build.tor(parent, 11.7, 12.0, rune, Vector3(0, 0.03, 0))
 	Build.tor(parent, 21.7, 22.0, rune, Vector3(0, 0.03, 0))
 	for k in 8:
@@ -321,7 +323,7 @@ static func arena(parent: Node, golden := false) -> Dictionary:
 	for k2 in 8:
 		var a3 := TAU * (k2 + 0.5) / 8.0
 		pillar(parent, Vector3(sin(a3) * 29.0, 0, cos(a3) * 29.0), 18.0, stone)
-		torch(parent, Vector3(sin(a3) * 24.0, 0, cos(a3) * 24.0), Color(0.7, 0.35, 1.0) if not golden else Color(1.0, 0.8, 0.4), 1.6)
+		torch(parent, Vector3(sin(a3) * 24.0, 0, cos(a3) * 24.0), tint if tint.a > 0.0 else (Color(0.7, 0.35, 1.0) if not golden else Color(1.0, 0.8, 0.4)), 1.6)
 	# throne
 	var dais := StaticBody3D.new()
 	dais.position = Vector3(0, 0, 36)

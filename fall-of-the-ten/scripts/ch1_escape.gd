@@ -145,7 +145,7 @@ func _update_play() -> void:
 		p = "OPEN GATE"
 	elif g != null:
 		p = "SNAP NECK"
-	hud.prompt = p
+	set_prompt(p)
 	if p != "" and Game.pressed("interact"):
 		match p:
 			"TAKE KEY":

@@ -4,11 +4,20 @@ extends LevelBase
 var boss: GodOfDeath
 var key_light: OmniLight3D
 var boss_dead := false
+var boss_kind := "death"
+
+func _make_arena() -> Dictionary:
+	return World.arena(self)
+
+func _make_boss() -> GodOfDeath:
+	var b := GodOfDeath.new()
+	b.kind = boss_kind
+	return b
 
 func run() -> String:
 	var hud: Hud = Game.hud
 	begin()
-	var a := World.arena(self)
+	var a := _make_arena()
 	key_light = a["key"]
 	Game.ambient("drone", -6)
 	hero = spawn_hero(Vector3(0, 0, -19))
@@ -16,7 +25,7 @@ func run() -> String:
 	hero.hp = 140.0
 	hero.rage_unlocked = true
 	hero.rage = 60.0
-	boss = GodOfDeath.new()
+	boss = _make_boss()
 	boss.position = Vector3(0, 2.3, 36.0)
 	add_child(boss)
 	boss.rig.rotation.y = PI
@@ -47,7 +56,7 @@ func _intro() -> void:
 	var hud: Hud = Game.hud
 	await hud.fade(1.0, 0.0)
 	Game.cut(Vector3(0, 3, -24), Vector3(0, 3, 10))
-	await hud.show_card("CHAPTER IV\nThe Hall of the Dead", 3.0, 44)
+	await hud.show_card("CHAPTER VI\nThe Hall of the Dead", 3.0, 44)
 	await hud.fade(0.0, 1.5)
 	Game.shot(Vector3(-5, 2.0, -17), Vector3(0, 1.5, -2), 0.0)
 	await hero.walk_to(Vector3(0, 0, -7), 3.2)

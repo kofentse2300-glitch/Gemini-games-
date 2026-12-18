@@ -16,12 +16,16 @@ var target = null
 var tele_nodes: Array = []
 var center := Vector3.ZERO
 var beam: Node3D = null
+var kind := "death"
 
 func _ready() -> void:
 	display_name = "Mortuun, God of Death"
 	max_hp = 800.0
+	if kind == "famine":
+		display_name = "Ghorra, God of Famine"
+		max_hp = 950.0
 	hp = max_hp
-	setup_rig(Build.god_of_death(), 1.2, 3.4)
+	setup_rig(Build.famine_god() if kind == "famine" else Build.god_of_death(), 1.2, 3.4)
 	rig.scale = Vector3.ONE * 1.9
 	base_scale = rig.scale
 	radius = 1.5
@@ -123,7 +127,7 @@ func _run_attack() -> void:
 	busy = true
 	var pool: Array = []
 	match phase:
-		1: pool = ["sweep", "volley", "sweep"]
+		1: pool = ["sweep", "volley", "sweep"] if kind == "death" else ["sweep", "summon", "volley"]
 		2: pool = ["sweep", "volley", "spikes", "slam", "summon"]
 		3: pool = ["beam", "spiral", "slam", "spikes", "sweep", "spiral"]
 	var pick: String = pool[randi() % pool.size()]
@@ -181,6 +185,8 @@ func _volley() -> void:
 
 func _shoot(at: Vector3, yaw_off: float) -> void:
 	var p := Proj.new()
+	if kind == "famine":
+		p.color = Color(1.0, 0.85, 0.2)
 	get_parent().add_child(p)
 	p.global_position = global_position + Vector3(0, 3.0, 0) + facing() * 1.5
 	var d := (at - p.global_position).normalized().rotated(Vector3.UP, yaw_off)
@@ -301,6 +307,8 @@ func _spiral() -> void:
 		for k in 14:
 			var a := TAU * k / 14.0 + off
 			var p := Proj.new()
+			if kind == "famine":
+				p.color = Color(1.0, 0.85, 0.2)
 			get_parent().add_child(p)
 			p.global_position = global_position + Vector3(0, 1.4, 0)
 			p.vel = Vector3(cos(a), 0, sin(a)) * 8.5

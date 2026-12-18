@@ -4,9 +4,13 @@ const CH := [
 	"res://scripts/ch1_escape.gd",
 	"res://scripts/ch2_desert.gd",
 	"res://scripts/ch3_underworld.gd",
-	"res://scripts/ch4_boss.gd",
-	"res://scripts/ch5_robe.gd",
-	"res://scripts/ch6_epilogue.gd",
+	"res://scripts/ch4_pit.gd",
+	"res://scripts/ch5_styx.gd",
+	"res://scripts/ch6_boss.gd",
+	"res://scripts/ch7_robe.gd",
+	"res://scripts/ch8_fields.gd",
+	"res://scripts/ch9_famine.gd",
+	"res://scripts/ch10_epilogue.gd",
 ]
 
 var cur: Node = null
