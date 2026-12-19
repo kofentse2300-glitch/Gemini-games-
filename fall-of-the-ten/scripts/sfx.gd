@@ -51,7 +51,7 @@ static func get_stream(n: String) -> AudioStreamWAV:
 	cache[n] = s
 	return s
 
-static func _make(dur: float, f: Callable, loop := false, rate := 16000) -> AudioStreamWAV:
+static func _make(dur: float, f: Callable, loop := false, rate := 11025) -> AudioStreamWAV:
 	var n := int(dur * rate)
 	var data := PackedByteArray()
 	data.resize(n * 2)

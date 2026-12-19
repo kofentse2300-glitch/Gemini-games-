@@ -6,14 +6,14 @@ var gate_wall: Node3D = null
 var souls: Array = []
 
 func _build() -> void:
-	World.environment(self, {"sky": false, "bg": Color(0.04, 0.01, 0.02), "ambient": Color(0.5, 0.2, 0.15), "ambient_e": 0.55,
-		"fog": Color(0.25, 0.06, 0.04), "fog_d": 0.018, "glow": 1.3, "sat": 1.15, "exposure": 1.1})
+	World.environment(self, {"sky": false, "bg": Color(0.03, 0.02, 0.04), "ambient": Color(0.38, 0.34, 0.5), "ambient_e": 0.75,
+		"fog": Color(0.16, 0.07, 0.09), "fog_d": 0.011, "sat": 1.0, "exposure": 1.0, "contrast": 1.12})
 	var dl := DirectionalLight3D.new()
-	dl.light_color = Color(1.0, 0.45, 0.25)
-	dl.light_energy = 0.35
+	dl.light_color = Color(0.75, 0.8, 1.0)
+	dl.light_energy = 0.55
 	dl.rotation_degrees = Vector3(-60, 20, 0)
 	add_child(dl)
-	rock_m = Build.tex_mat(Color(0.07, 0.05, 0.06), Color(0.2, 0.13, 0.13), 0.02, 0.85, 5.0, 0.12)
+	rock_m = Build.tex_mat(Color(0.14, 0.12, 0.13), Color(0.34, 0.3, 0.3), 0.02, 0.85, 5.0, 0.12)
 	World.ground(self, Vector2(60, 260), rock_m, Vector3(0, 0, 120))
 	# cavern walls
 	World.wall_box(self, Vector3(4, 30, 270), rock_m, Vector3(-31, 14, 120))

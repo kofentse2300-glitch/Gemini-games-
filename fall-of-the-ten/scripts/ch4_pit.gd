@@ -7,8 +7,8 @@ var gate_door: StaticBody3D = null
 var king_done := false
 
 func _build() -> void:
-	World.environment(self, {"sky": false, "bg": Color(0.03, 0.01, 0.03), "ambient": Color(0.35, 0.2, 0.3), "ambient_e": 0.6,
-		"fog": Color(0.18, 0.05, 0.1), "fog_d": 0.016, "glow": 1.3})
+	World.environment(self, {"sky": false, "bg": Color(0.03, 0.01, 0.03), "ambient": Color(0.35, 0.2, 0.3), "ambient_e": 0.8,
+		"fog": Color(0.18, 0.05, 0.1), "fog_d": 0.016, "contrast": 1.1})
 	var dl := DirectionalLight3D.new()
 	dl.light_color = Color(0.9, 0.5, 0.45)
 	dl.light_energy = 0.4

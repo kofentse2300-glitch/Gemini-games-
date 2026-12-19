@@ -86,6 +86,8 @@ static func mi(parent: Node, mesh: Mesh, mat: Material, pos := Vector3.ZERO, rot
 	n.position = pos
 	n.rotation = rot
 	n.scale = scl
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.visibility_range_end = 140.0
 	parent.add_child(n)
 	return n
 
@@ -524,7 +526,7 @@ static func robe_on_hero() -> Node3D:
 	for k in 5:
 		var a := -0.9 + k * 0.45
 		box(face, Vector3(0.025, 0.14, 0.01), gold, Vector3(sin(a) * 0.3, 0.12 + cos(a) * 0.05, 0.0), Vector3(0, 0, -a))
-	var l := light(r, Color(1.0, 0.92, 0.7), 1.2, 5.0, Vector3(0, 0.3, -0.6))
+	var l := light(r, Color(1.0, 0.92, 0.7), 0.35, 4.0, Vector3(0, 0.3, -0.6))
 	l.shadow_enabled = false
 	return r
 
@@ -687,3 +689,22 @@ static func brazier() -> Node3D:
 	fx(fl, Color(0.5, 1.0, 0.85), 12, 1.0, 0.6, 0.08, Vector3(0, 1.5, 0), Vector3(0, 1.8, 0), 30.0)
 	n.set_meta("flame", fl)
 	return n
+
+static func cast_all(n: Node) -> void:
+	if n is GeometryInstance3D:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for c in n.get_children():
+		cast_all(c)
+
+static func blob(parent: Node, r := 0.7) -> void:
+	var d := CylinderMesh.new()
+	d.top_radius = r
+	d.bottom_radius = r
+	d.height = 0.02
+	d.radial_segments = 20
+	d.rings = 1
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0, 0, 0, 0.45)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi(parent, d, m, Vector3(0, 0.03, 0))

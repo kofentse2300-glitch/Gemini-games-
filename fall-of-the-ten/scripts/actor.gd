@@ -39,6 +39,7 @@ func setup_rig(r: Node3D, rad := 0.4, h := 1.7) -> void:
 	cs.shape = sh
 	cs.position.y = h * 0.5
 	add_child(cs)
+	Build.blob(self, rad * 1.5)
 
 func face(dir: Vector3, delta: float, rate := 10.0) -> void:
 	if dir.length() < 0.01 or rig == null:

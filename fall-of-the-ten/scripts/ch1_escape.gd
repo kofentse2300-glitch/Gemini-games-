@@ -18,10 +18,10 @@ var angel: Node3D = null
 var gate_pos := Vector3(0, 0, 66)
 
 func _build() -> void:
-	World.environment(self, {"sky_top": Color(0.12, 0.14, 0.3), "sky_horizon": Color(1.0, 0.5, 0.25), "ground": Color(0.3, 0.18, 0.1),
-		"ambient": Color(0.55, 0.4, 0.4), "ambient_e": 0.7, "fog": Color(0.85, 0.5, 0.35), "fog_d": 0.007,
-		"sun": Color(1.0, 0.62, 0.35), "sun_e": 1.5, "sun_rot": Vector3(-14, 150, 0)})
-	var sand := Build.tex_mat(Color(0.62, 0.45, 0.28), Color(0.84, 0.68, 0.45), 0.015, 0.95, 3.0, 0.09)
+	World.environment(self, {"sky_top": Color(0.16, 0.22, 0.42), "sky_horizon": Color(0.95, 0.62, 0.4), "ground": Color(0.3, 0.22, 0.15),
+		"ambient": Color(0.42, 0.4, 0.5), "ambient_e": 0.45, "fog": Color(0.6, 0.52, 0.5), "fog_d": 0.004, "exposure": 0.85, "contrast": 1.12, "sat": 1.0,
+		"sun": Color(1.0, 0.78, 0.58), "sun_e": 1.05, "sun_rot": Vector3(-26, 150, 0)})
+	var sand := Build.tex_mat(Color(0.33, 0.28, 0.22), Color(0.56, 0.48, 0.38), 0.012, 0.95, 3.5, 0.11)
 	World.ground(self, Vector2(500, 500), sand, Vector3(0, 0, 20))
 	var rock := Build.tex_mat(Color(0.3, 0.22, 0.17), Color(0.5, 0.4, 0.3), 0.03, 0.9, 5.0, 0.15)
 	for i in 14:
@@ -36,7 +36,9 @@ func _build() -> void:
 	World.fence(self, Vector3(-30, 0, 66), Vector3(-9, 0, 66))
 	World.fence(self, Vector3(9, 0, 66), Vector3(30, 0, 66))
 	doors = World.gate(self, gate_pos)
-	World.crops(self, Rect2(-26, -20, 52, 34), 900)
+	World.crops(self, Rect2(-27, -22, 54, 38), 9000, Color(1.0, 0.9, 0.6))
+	World.crops(self, Rect2(-27, 16, 12, 44), 2200, Color(0.8, 0.85, 0.5))
+	World.crops(self, Rect2(15, 16, 12, 44), 2200, Color(0.8, 0.85, 0.5))
 	World.hut(self, Vector3(-22, 0, 34), 0.3)
 	World.hut(self, Vector3(-22, 0, 50), -0.2)
 	World.hut(self, Vector3(21, 0, 40), PI)
@@ -215,9 +217,10 @@ func _intro() -> void:
 	await Game.wait(0.5)
 	hud.flash(Color(1.0, 0.9, 0.5), 1.2)
 	Game.shake = 1.0
-	Build.fx(hero.rig, Color(1.0, 0.85, 0.35), 40, 1.6, 2.0, 0.07, Vector3(0, 1.5, 0), Vector3(0, 1.0, 0), 180.0)
-	var gl := Build.light(hero.rig, Color(1.0, 0.8, 0.3), 3.0, 8.0, Vector3(0, 1.2, 0.4))
+	Build.fx(hero.rig, Color(1.0, 0.85, 0.35), 40, 1.6, 2.0, 0.05, Vector3(0, 1.5, 0), Vector3(0, 1.0, 0), 180.0, true)
+	var gl := Build.light(hero.rig, Color(1.0, 0.8, 0.3), 2.0, 6.0, Vector3(0, 1.2, 0.4))
 	gl.shadow_enabled = false
+	get_tree().create_timer(3.0).timeout.connect(gl.queue_free)
 	hero.smile(false)
 	await Game.wait(1.5)
 	await Game.shot(Vector3(0.6, 1.9, 3.6), Vector3(0, 1.8, 2.0), 0.0)

@@ -2,7 +2,10 @@ class_name World
 extends RefCounted
 ## Environment + scenery builders.
 
+static var torch_n := 0
+
 static func environment(parent: Node, c: Dictionary) -> WorldEnvironment:
+	torch_n = 0
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	if c.get("sky", true):
@@ -27,8 +30,8 @@ static func environment(parent: Node, c: Dictionary) -> WorldEnvironment:
 	env.fog_enabled = true
 	env.fog_light_color = c.get("fog", Color(0.7, 0.5, 0.4))
 	env.fog_density = c.get("fog_d", 0.006)
-	env.glow_enabled = true
-	env.glow_intensity = c.get("glow", 0.9)
+	env.glow_enabled = c.get("glow_on", false)
+	env.glow_intensity = c.get("glow", 0.6)
 	env.glow_bloom = 0.15
 	env.glow_hdr_threshold = 0.9
 	env.adjustment_enabled = true
@@ -44,7 +47,8 @@ static func environment(parent: Node, c: Dictionary) -> WorldEnvironment:
 		sun.light_energy = c.get("sun_e", 1.3)
 		sun.rotation_degrees = c.get("sun_rot", Vector3(-30, 40, 0))
 		sun.shadow_enabled = true
-		sun.directional_shadow_max_distance = 45.0
+		sun.directional_shadow_max_distance = 32.0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		parent.add_child(sun)
 	return we
 
@@ -126,9 +130,11 @@ static func torch(parent: Node, pos: Vector3, col := Color(1.0, 0.55, 0.2), e :=
 	Build.cyl(n, 0.05, 0.07, 1.6, Build.M(Color(0.2, 0.14, 0.1), 0.9), Vector3(0, 0.8, 0))
 	Build.cyl(n, 0.14, 0.07, 0.2, Build.M(Color(0.1, 0.1, 0.1), 0.5, 0.8), Vector3(0, 1.65, 0))
 	Build.sph(n, 0.12, Build.glow(col, 4.0), Vector3(0, 1.8, 0), Vector3(0.8, 1.4, 0.8))
-	var l := Build.light(n, col, e, 9.0, Vector3(0, 2.0, 0))
-	l.shadow_enabled = false
-	Build.fx(n, col, 8, 0.9, 0.5, 0.06, Vector3(0, 1.5, 0), Vector3(0, 1.8, 0), 25.0)
+	torch_n += 1
+	if torch_n <= 5:
+		var l := Build.light(n, col, e, 9.0, Vector3(0, 2.0, 0))
+		l.shadow_enabled = false
+		Build.fx(n, col, 6, 0.9, 0.5, 0.06, Vector3(0, 1.5, 0), Vector3(0, 1.8, 0), 25.0)
 
 static func pillar(parent: Node, pos: Vector3, h := 7.0, mat: Material = null) -> void:
 	var m: Material = mat if mat != null else Build.tex_mat(Color(0.1, 0.08, 0.1), Color(0.25, 0.2, 0.22), 0.03, 0.8, 4.0, 0.2)
@@ -178,13 +184,28 @@ static func hut(parent: Node, pos: Vector3, yaw := 0.0) -> void:
 	pm.size = Vector3(4.8, 1.4, 4.4)
 	Build.mi(n, pm, roof, Vector3(0, 3.3, 0))
 	Build.box(n, Vector3(0.9, 1.7, 0.1), Build.M(Color(0.1, 0.07, 0.05), 0.9), Vector3(0, 0.85, 1.9))
+	Build.cast_all(n)
 
-static func crops(parent: Node, area: Rect2, count: int) -> void:
+static func tuft_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cb := Color(0.3, 0.26, 0.1)
+	var ct := Color(1.0, 0.88, 0.45)
+	for a in [0.0, PI / 2.0, PI / 4.0]:
+		var d := Vector3(cos(a), 0, sin(a)) * 0.11
+		var pts := [-d, d, d + Vector3(0, 1, 0) * 1.0 + d * 0.2, -d + Vector3(0, 1, 0) * 1.0 - d * 0.2]
+		var cols := [cb, cb, ct, ct]
+		for k in [0, 1, 2, 0, 2, 3]:
+			st.set_color(cols[k])
+			st.add_vertex(pts[k])
+	st.generate_normals()
+	return st.commit()
+
+static func crops(parent: Node, area: Rect2, count: int, tint := Color(1, 1, 1)) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.06, 1.0, 0.06)
-	mm.mesh = bm
+	mm.use_colors = true
+	mm.mesh = tuft_mesh()
 	mm.instance_count = count
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
@@ -192,11 +213,19 @@ static func crops(parent: Node, area: Rect2, count: int) -> void:
 		var h := rng.randf_range(0.5, 1.1)
 		var x := area.position.x + rng.randf() * area.size.x
 		var z := area.position.y + rng.randf() * area.size.y
-		var t := Transform3D(Basis().scaled(Vector3(1, h, 1)).rotated(Vector3(0, 0, 1), rng.randf_range(-0.15, 0.15)), Vector3(x, h * 0.5, z))
-		mm.set_instance_transform(i, t)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.8, 1.4), h, 1.0))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(x, 0, z)))
+		var v := rng.randf_range(0.7, 1.15)
+		mm.set_instance_color(i, Color(v * tint.r, v * tint.g, v * tint.b))
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = Build.M(Color(0.55, 0.5, 0.2), 0.9)
+	mmi.material_override = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 70.0
 	parent.add_child(mmi)
 
 static func gate(parent: Node, pos: Vector3) -> Dictionary:
@@ -240,6 +269,7 @@ static func gate(parent: Node, pos: Vector3) -> Dictionary:
 			Build.box(d, Vector3(4.7, 0.25, 0.7), Build.M(Color(0.15, 0.15, 0.17), 0.4, 0.9), Vector3(0, 1.2 + k * 2.4, 0))
 		piv.add_child(d)
 		doors["l" if sd2 < 0 else "r"] = piv
+	Build.cast_all(n)
 	return doors
 
 static func god_statue(parent: Node, pos: Vector3, s := 1.0) -> void:
@@ -297,8 +327,8 @@ static func arena(parent: Node, golden := false, tint := Color(0, 0, 0, 0)) -> D
 		key = Color(1.0, 0.85, 0.55)
 	if tint.a > 0.0:
 		key = tint
-	environment(parent, {"sky": false, "bg": bg, "ambient": Color(0.35, 0.22, 0.5), "ambient_e": 0.6, "fog": Color(0.12, 0.06, 0.2),
-		"fog_d": 0.012, "glow": 1.4, "sat": 1.15})
+	environment(parent, {"sky": false, "bg": bg, "ambient": Color(0.45, 0.35, 0.6), "ambient_e": 0.9, "fog": Color(0.12, 0.06, 0.2),
+		"fog_d": 0.01, "contrast": 1.1})
 	var stone := Build.tex_mat(Color(0.08, 0.06, 0.1), Color(0.26, 0.2, 0.3), 0.02, 0.7, 5.0, 0.1)
 	var sb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

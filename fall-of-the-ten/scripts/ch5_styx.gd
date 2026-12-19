@@ -11,8 +11,8 @@ const DOCK_Z := 0.0
 const FAR_Z := 250.0
 
 func _build() -> void:
-	World.environment(self, {"sky": false, "bg": Color(0.02, 0.03, 0.05), "ambient": Color(0.15, 0.3, 0.32), "ambient_e": 0.7,
-		"fog": Color(0.06, 0.16, 0.18), "fog_d": 0.014, "glow": 1.4, "sat": 1.1})
+	World.environment(self, {"sky": false, "bg": Color(0.02, 0.03, 0.05), "ambient": Color(0.15, 0.3, 0.32), "ambient_e": 0.85,
+		"fog": Color(0.06, 0.16, 0.18), "fog_d": 0.014, "contrast": 1.1})
 	var dl := DirectionalLight3D.new()
 	dl.light_color = Color(0.5, 0.9, 0.85)
 	dl.light_energy = 0.4
